@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>UNO ARENA</title><script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="shell">
+  <header><div class="brand"><span class="brand-mark">U</span><div><b>UNO ARENA</b><small>PLAY • COMPETE • WIN</small></div></div><div class="wallet">💎 <b id="diamonds">—</b></div></header>
+  <main>
+    <section id="home" class="screen active">
+      <div class="hero"><div class="eyebrow">WELCOME TO THE ARENA</div><h1>YOUR MOVE.<br><span>YOUR VICTORY.</span></h1><p>Do‘stlaring bilan UNO maydoniga tush.</p>
+      <div class="fan"><i class="uno-card c-red">7</i><i class="uno-card c-blue">2</i><i class="uno-card c-yellow">5</i><i class="uno-card c-green">9</i></div></div>
+      <button class="primary" id="quickBtn">⚡ TEZKOR O‘YIN</button>
+      <button class="secondary" id="createBtn">＋ XONA YARATISH</button>
+      <div class="join-row"><input id="roomCode" maxlength="6" placeholder="XONA KODI"><button id="joinBtn">KIRISH</button></div>
+      <div class="tiles"><button class="tile" data-screen="profile">👤<span>Profil</span></button><button class="tile" data-screen="shop">💎<span>Do‘kon</span></button><button class="tile" data-screen="rating">🏆<span>Reyting</span></button></div>
+    </section>
+    <section id="lobby" class="screen"><button class="back" data-screen="home">← Orqaga</button><div class="eyebrow">PRIVATE ROOM</div><h2>Xona kutish zali</h2><div class="room-code" id="roomCodeDisplay">------</div><p class="muted">Kodni do‘stlaringga yubor.</p><div id="lobbyPlayers" class="player-list"></div><button class="primary" id="startBtn">O‘YINNI BOSHLASH</button><p class="muted tiny">Kamida 2, ko‘pi bilan 6 o‘yinchi.</p></section>
+    <section id="game" class="screen"><div class="game-head"><button class="back" data-screen="home">UNO ARENA</button><span id="turnLabel">Navbat kutilmoqda</span></div><div id="opponents" class="opponents"></div><div class="table"><div class="deck-stack" id="drawBtn"><span>UNO</span><small>OLISH</small></div><div id="topCard" class="uno-card c-red">7</div><div class="active-color" id="activeColor">RED</div></div><div class="game-actions"><button id="unoBtn" class="secondary">UNO!</button><button id="drawGameBtn" class="secondary">KARTA OLISH</button></div><div class="hand-title">SENING KARTALARING</div><div id="hand" class="hand"></div><div id="gameMessage" class="muted"></div></section>
+    <section id="profile" class="screen"><button class="back" data-screen="home">← Orqaga</button><div class="profile-card"><div class="avatar">👤</div><h2 id="profileName">Player</h2><p id="profileId" class="muted">Telegram player</p><div class="stats"><div><b id="wins">0</b><small>G‘ALABA</small></div><div><b id="losses">0</b><small>MAG‘LUBIYAT</small></div><div><b id="profileDiamonds">0</b><small>ALMAZ</small></div></div></div></section>
+    <section id="shop" class="screen"><button class="back" data-screen="home">← Orqaga</button><h2>💎 Do‘kon</h2><p class="muted">Almazlaringni virtual buyumlarga almashtir.</p><div id="shopItems" class="shop-list"></div></section>
+    <section id="rating" class="screen"><button class="back" data-screen="home">← Orqaga</button><h2>🏆 Reyting</h2><div id="leaderboard" class="leaderboard"></div></section>
+    <section id="admin" class="screen"><button class="back" data-screen="home">← Orqaga</button><h2>Admin panel</h2><div id="adminStats"></div></section>
+  </main><footer>UNO ARENA <span>•</span> SEASON 01</footer>
+</div><div id="toast" class="toast"></div><script src="/static/app.js"></script>
+</body></html>

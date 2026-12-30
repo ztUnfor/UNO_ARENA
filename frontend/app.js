@@ -1,0 +1,29 @@
+const tg = window.Telegram?.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+const state = {initData: tg?.initData || "", user:null, room:null, ws:null, game:null};
+const $ = id => document.getElementById(id);
+function toast(msg){const el=$("toast");el.textContent=msg;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2600)}
+function authHeaders(){return {"Content-Type":"application/json","Authorization":"tma "+state.initData}}
+async function api(path, options={}){const r=await fetch(path,{...options,headers:{...authHeaders(),...(options.headers||{})}});let data={};try{data=await r.json()}catch{}if(!r.ok)throw new Error(data.detail||"So‘rov bajarilmadi");return data}
+function showScreen(name){document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));$(name).classList.add("active")}
+function cardLabel(c){return c.value==="skip"?"⊘":c.value==="reverse"?"⇄":c.value==="draw2"?"+2":c.value==="wild"?"★":c.value==="wild4"?"+4":c.value}
+function colorClass(c){return c.color==="red"?"c-red":c.color==="blue"?"c-blue":c.color==="yellow"?"c-yellow":c.color==="green"?"c-green":"c-blue"}
+function renderGame(g){state.game=g;$("topCard").className="uno-card "+colorClass(g.top_card);$("topCard").textContent=cardLabel(g.top_card);$("activeColor").textContent=g.active_color.toUpperCase();$("turnLabel").textContent=g.current_player_id===state.user.id?"SIZNING NAVBATINGIZ":"Raqib yurmoqda";$("opponents").innerHTML=g.players.filter(p=>p.id!==state.user.id).map(p=>`<div class="opponent ${p.is_turn?"active-turn":""}">${escapeHtml(p.name)} · 🂠 ${p.card_count}</div>`).join("");$("hand").innerHTML=g.hand.map((c,i)=>`<button class="uno-card ${colorClass(c)}" data-index="${i}">${cardLabel(c)}</button>`).join("");$("hand").querySelectorAll("button").forEach(b=>b.onclick=()=>play(Number(b.dataset.index)));if(g.status==="finished")toast("O‘yin tugadi! G‘olib: "+g.winner)}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+async function loadMe(){state.user=await api("/api/me");$("diamonds").textContent=state.user.diamonds;$("profileName").textContent=state.user.first_name;$("profileId").textContent="ID: "+state.user.id;$("wins").textContent=state.user.wins;$("losses").textContent=state.user.losses;$("profileDiamonds").textContent=state.user.diamonds}
+async function createRoom(){try{const r=await api("/api/rooms",{method:"POST",body:JSON.stringify({max_players:6})});state.room=r.code;$("roomCodeDisplay").textContent=r.code;$("lobbyPlayers").innerHTML="<div class='player-row'>Siz · Xona egasi</div>";showScreen("lobby")}catch(e){toast(e.message)}}
+async function joinRoom(code){try{const r=await api("/api/rooms/join",{method:"POST",body:JSON.stringify({code})});state.room=r.code;showScreen("lobby");$("roomCodeDisplay").textContent=r.code;toast("Xonaga qo‘shildingiz")}catch(e){toast(e.message)}}
+async function startGame(){try{await api(`/api/rooms/${state.room}/start`,{method:"POST"});connectGame()}catch(e){toast(e.message)}}
+function connectGame(){showScreen("game");if(state.ws)state.ws.close();const proto=location.protocol==="https:"?"wss":"ws";state.ws=new WebSocket(`${proto}://${location.host}/ws/${state.room}/${state.user.id}`);state.ws.onmessage=e=>renderGame(JSON.parse(e.data));state.ws.onopen=()=>state.ws.send("ready");state.ws.onerror=()=>toast("Real vaqt ulanishida xatolik")}
+async function play(index){let color=null;const c=state.game?.hand[index];if(c?.color==="wild"){color=prompt("Rang tanlang: red, blue, green, yellow","red");if(!["red","blue","green","yellow"].includes(color))return}try{await api(`/api/rooms/${state.room}/play`,{method:"POST",body:JSON.stringify({index,color})})}catch(e){toast(e.message)}}
+async function draw(){try{await api(`/api/rooms/${state.room}/draw`,{method:"POST"})}catch(e){toast(e.message)}}
+async function callUno(){try{await api(`/api/rooms/${state.room}/uno`,{method:"POST"})}catch(e){toast(e.message)}}
+async function loadShop(){try{const items=await api("/api/shop");$("shopItems").innerHTML=items.map(i=>`<div class="shop-item"><div><b>${escapeHtml(i.name)}</b><div class="muted">💎 ${i.price}</div></div><button data-buy="${i.id}">SOTIB OLISH</button></div>`).join("");$("shopItems").querySelectorAll("[data-buy]").forEach(b=>b.onclick=async()=>{try{await api("/api/shop/buy",{method:"POST",body:JSON.stringify({item_id:b.dataset.buy})});await loadMe();toast("Xarid muvaffaqiyatli")}catch(e){toast(e.message)}})}catch(e){toast(e.message)}}
+async function loadRating(){try{const rows=await api("/api/leaderboard");$("leaderboard").innerHTML=rows.map((u,i)=>`<div class="leader-row"><b>#${i+1} ${escapeHtml(u.first_name)}</b><span>🏆 ${u.wins} · 💎 ${u.diamonds}</span></div>`).join("")||"<p class='muted'>Hozircha reyting bo‘sh.</p>"}catch(e){toast(e.message)}}
+$("quickBtn").onclick=async()=>{try{const r=await api("/api/matchmaking",{method:"POST"});state.room=r.code;$("roomCodeDisplay").textContent=r.code;showScreen("lobby");toast("Xona topildi. Do‘stlaringizni taklif qiling.")}catch(e){toast(e.message)}};
+$("createBtn").onclick=createRoom;$("joinBtn").onclick=()=>joinRoom($("roomCode").value);$("startBtn").onclick=startGame;$("drawBtn").onclick=draw;$("drawGameBtn").onclick=draw;$("unoBtn").onclick=callUno;
+document.querySelectorAll("[data-screen]").forEach(b=>b.onclick=()=>showScreen(b.dataset.screen));
+document.querySelector('[data-screen="profile"]').onclick=async()=>{await loadMe();showScreen("profile")};
+document.querySelector('[data-screen="shop"]').onclick=async()=>{await loadShop();showScreen("shop")};
+document.querySelector('[data-screen="rating"]').onclick=async()=>{await loadRating();showScreen("rating")};
+(async()=>{try{await loadMe()}catch(e){toast(e.message);if(!state.initData)toast("Mini App Telegram ichida ochilishi kerak.")}})();
