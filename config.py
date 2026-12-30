@@ -14,3 +14,4 @@ ADMIN_IDS = {
     if x.strip().isdigit()
 }
 DEV_AUTH = os.getenv("DEV_AUTH", "false").lower() == "true"
+WEBHOOK_SECRET = os.getenv("WEBHOOK_SECRET", "").strip()

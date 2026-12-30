@@ -1,13 +1,16 @@
 import asyncio, json, secrets, string, hashlib, hmac, time
 from urllib.parse import parse_qsl
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect, Header
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect, Header, Request
+
 from fastapi.responses import HTMLResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 import aiosqlite
 from pathlib import Path
-from config import BOT_TOKEN, ADMIN_IDS, DEV_AUTH, DATABASE_PATH
+from config import BOT_TOKEN, ADMIN_IDS, DEV_AUTH, DATABASE_PATH, WEBAPP_URL, WEBHOOK_SECRET
+from aiogram.types import Update
+from bot.bot import dp, create_bot
 from backend.db import init_db, upsert_user, get_user, leaderboard, finish_match
 from backend.game import Game, COLORS
 
@@ -19,7 +22,19 @@ connections = {}
 @asynccontextmanager
 async def lifespan(app):
     await init_db()
-    yield
+    bot = create_bot()
+    app.state.bot = bot
+
+    try:
+        if WEBHOOK_SECRET and WEBAPP_URL.startswith("https://"):
+            await bot.set_webhook(
+                url=f"{WEBAPP_URL.rstrip('/')}/telegram/webhook",
+                secret_token=WEBHOOK_SECRET,
+                drop_pending_updates=True
+            )
+        yield
+    finally:
+        await bot.session.close()
 
 app = FastAPI(title="UNO ARENA API", version="1.0.0", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=str(BASE / "frontend")), name="static")
@@ -80,6 +95,22 @@ class PlayCard(BaseModel):
 
 class BuyItem(BaseModel):
     item_id: str
+
+@app.post("/telegram/webhook")
+async def telegram_webhook(request: Request):
+    if not WEBHOOK_SECRET:
+        raise HTTPException(503, "Webhook sozlanmagan.")
+
+    received = request.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
+    if not hmac.compare_digest(received, WEBHOOK_SECRET):
+        raise HTTPException(403, "Ruxsat yo'q.")
+
+    bot = request.app.state.bot
+    data = await request.json()
+    update = Update.model_validate(data, context={"bot": bot})
+    await dp.feed_update(bot, update)
+    return {"ok": True}
+
 
 @app.get("/health")
 async def health():
